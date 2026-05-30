@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Outback Scavenger Hunt</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --dust: #C4955A;
+    --red-earth: #8B3A2A;
+    --ochre: #D4793B;
+    --bone: #F2E8D9;
+    --dark: #1C1008;
+    --sage: #7A8C6E;
+    --sky: #5B8FA8;
+    --shadow: rgba(28,16,8,0.18);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--dark);
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(196,149,90,0.12) 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 90%, rgba(139,58,42,0.15) 0%, transparent 55%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    font-family: 'Courier Prime', monospace;
+    color: var(--bone);
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  header {
+    text-align: center;
+    padding: 48px 20px 32px;
+    border-bottom: 1px solid rgba(196,149,90,0.25);
+    position: relative;
+  }
+
+  header::before {
+    content: '';
+    display: block;
+    width: 80px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--ochre), transparent);
+    margin: 0 auto 24px;
+  }
+
+  .subtitle {
+    font-family: 'Courier Prime', monospace;
+    letter-spacing: 0.35em;
+    font-size: 0.7rem;
+    color: var(--dust);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 700;
+    color: var(--bone);
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+
+  h1 em {
+    color: var(--ochre);
+    font-style: italic;
+  }
+
+  .route-line {
+    font-size: 0.65rem;
+    color: rgba(242,232,217,0.45);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 16px;
+  }
+
+  .score-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 20px;
+    background: rgba(196,149,90,0.07);
+    border-bottom: 1px solid rgba(196,149,90,0.15);
+  }
+
+  .score-display {
+    text-align: center;
+  }
+
+  .score-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem;
+    color: var(--ochre);
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--dust);
+    margin-top: 4px;
+  }
+
+  .divider-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--dust);
+    opacity: 0.4;
+  }
+
+  .progress-wrap {
+    flex: 1;
+    max-width: 260px;
+  }
+
+  .progress-track {
+    height: 4px;
+    background: rgba(196,149,90,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--red-earth), var(--ochre));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .progress-pct {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--dust);
+    margin-top: 6px;
+    text-align: right;
+  }
+
+  /* Filter tabs */
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    padding: 16px 16px 0;
+    gap: 8px;
+    scrollbar-width: none;
+    border-bottom: 1px solid rgba(196,149,90,0.15);
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border: 1px solid rgba(196,149,90,0.25);
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+    background: transparent;
+    color: rgba(242,232,217,0.5);
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--bone); border-color: rgba(196,149,90,0.5); }
+
+  .tab.active {
+    background: rgba(196,149,90,0.12);
+    color: var(--ochre);
+    border-color: var(--ochre);
+  }
+
+  /* Section headers */
+  .section {
+    padding: 0 16px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 28px 0 12px;
+  }
+
+  .section-icon {
+    font-size: 1.3rem;
+    width: 36px;
+    text-align: center;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--dust);
+    font-style: italic;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(196,149,90,0.3), transparent);
+  }
+
+  .section-count {
+    font-size: 0.6rem;
+    color: rgba(196,149,90,0.5);
+    letter-spacing: 0.2em;
+  }
+
+  /* Cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+    padding: 0 16px 8px;
+  }
+
+  .card {
+    border: 1px solid rgba(196,149,90,0.18);
+    border-radius: 6px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    background: rgba(28,16,8,0.4);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    user-select: none;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(196,149,90,0.05), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .card:hover::before { opacity: 1; }
+  .card:hover { border-color: rgba(196,149,90,0.4); transform: translateY(-1px); }
+
+  .card.found {
+    border-color: rgba(122,140,110,0.5);
+    background: rgba(122,140,110,0.08);
+  }
+
+  .card.found .card-name { text-decoration: line-through; opacity: 0.5; }
+  .card.found .card-desc { opacity: 0.35; }
+
+  .card-check {
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid rgba(196,149,90,0.4);
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 0.75rem;
+  }
+
+  .card.found .card-check {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: white;
+  }
+
+  .card-body { flex: 1; }
+
+  .card-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    color: var(--bone);
+    margin-bottom: 3px;
+    transition: opacity 0.2s;
+  }
+
+  .card-desc {
+    font-size: 0.65rem;
+    color: rgba(196,149,90,0.7);
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+    transition: opacity 0.2s;
+  }
+
+  .card-points {
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    color: var(--ochre);
+    margin-top: 6px;
+    font-weight: 700;
+  }
+
+  .card-zone {
+    font-size: 0.55rem;
+    letter-spacing: 0.2em;
+    color: rgba(91,143,168,0.7);
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  /* Found flash animation */
+  @keyframes foundFlash {
+    0% { background: rgba(122,140,110,0); }
+    30% { background: rgba(122,140,110,0.25); }
+    100% { background: rgba(122,140,110,0.08); }
+  }
+
+  .card.just-found {
+    animation: foundFlash 0.6s ease forwards;
+  }
+
+  /* Reset button */
+  .reset-wrap {
+    text-align: center;
+    padding: 40px 20px 10px;
+  }
+
+  .reset-btn {
+    background: transparent;
+    border: 1px solid rgba(196,149,90,0.3);
+    color: rgba(196,149,90,0.5);
+    padding: 10px 28px;
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover {
+    border-color: var(--red-earth);
+    color: var(--red-earth);
+  }
+
+  .hidden { display: none !important; }
+
+  /* Congrats banner */
+  .congrats {
+    text-align: center;
+    padding: 32px 20px;
+    background: rgba(196,149,90,0.06);
+    border-top: 1px solid rgba(196,149,90,0.2);
+    border-bottom: 1px solid rgba(196,149,90,0.2);
+    margin: 20px 16px;
+    border-radius: 4px;
+    display: none;
+  }
+
+  .congrats.show { display: block; }
+
+  .congrats h2 {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--ochre);
+    font-size: 1.6rem;
+    margin-bottom: 8px;
+  }
+
+  .congrats p {
+    font-size: 0.7rem;
+    color: var(--dust);
+    letter-spacing: 0.15em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="subtitle">Melbourne → Nullarbor</div>
+  <h1>The Great <em>Outback</em><br>Scavenger Hunt</h1>
+  <div class="route-line">Anne Beadell · Canning Stock Route · Gibb River Rd · Pilbara · Nullarbor</div>
+</header>
+
+<div class="score-bar">
+  <div class="score-display">
+    <div class="score-num" id="found-count">0</div>
+    <div class="score-label">Found</div>
+  </div>
+  <div class="divider-dot"></div>
+  <div class="progress-wrap">
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-pct" id="progress-pct">0 of 80 items</div>
+  </div>
+  <div class="divider-dot"></div>
+  <div class="score-display">
+    <div class="score-num" id="points-count">0</div>
+    <div class="score-label">Points</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="filterTab('all', this)">All Items</button>
+  <button class="tab" onclick="filterTab('remaining', this)">Remaining</button>
+  <button class="tab" onclick="filterTab('found', this)">Found ✓</button>
+  <button class="tab" onclick="filterTab('Animals', this)">Animals</button>
+  <button class="tab" onclick="filterTab('Birds', this)">Birds</button>
+  <button class="tab" onclick="filterTab('Plants', this)">Plants</button>
+  <button class="tab" onclick="filterTab('Signs & Roads', this)">Signs</button>
+  <button class="tab" onclick="filterTab('Sky & Weather', this)">Sky</button>
+  <button class="tab" onclick="filterTab('Landscapes', this)">Landscapes</button>
+  <button class="tab" onclick="filterTab('People & Moments', this)">Moments</button>
+</div>
+
+<div id="congrats-banner" class="congrats">
+  <h2>Extraordinary!</h2>
+  <p>You've completed the Great Outback Scavenger Hunt · True Explorers</p>
+</div>
+
+<div id="hunt-container"></div>
+
+<div class="reset-wrap">
+  <button class="reset-btn" onclick="resetAll()">↺ Reset Hunt</button>
+</div>
+
+<script>
+const ITEMS = [
+  // ANIMALS
+  { id:1, name:"Red Kangaroo", desc:"Australia's largest marsupial — spot one standing tall at dusk", cat:"Animals", zone:"Outback-wide", pts:2 },
+  { id:2, name:"Thorny Devil", desc:"Tiny spiky lizard walking slowly across a red dirt road", cat:"Animals", zone:"Arid interior", pts:4 },
+  { id:3, name:"Echidna", desc:"Short-beaked, shuffling along the roadside — don't disturb!", cat:"Animals", zone:"Outback-wide", pts:3 },
+  { id:4, name:"Feral Camel", desc:"One or more camels wandering the desert — introduced but iconic", cat:"Animals", zone:"Anne Beadell / CSR", pts:3 },
+  { id:5, name:"Dingo", desc:"A wild dingo, ideally alone and not near a campsite", cat:"Animals", zone:"Outback-wide", pts:4 },
+  { id:6, name:"Sand Goanna", desc:"Large monitor lizard crossing the track or basking on a log", cat:"Animals", zone:"Arid interior", pts:3 },
+  { id:7, name:"Frill-necked Lizard", desc:"Spot one with its frill displayed — rare and spectacular", cat:"Animals", zone:"Kimberley / Top End", pts:5 },
+  { id:8, name:"Quokka or Wallaby", desc:"Any small macropod (swamp wallaby, rock wallaby, etc.)", cat:"Animals", zone:"Outback-wide", pts:2 },
+  { id:9, name:"Woma Python", desc:"A python crossing the road at night — photograph carefully", cat:"Animals", zone:"Arid interior", pts:5 },
+  { id:10, name:"Bilby Footprints", desc:"Long-eared prints in soft sand near spinifex — count as found", cat:"Animals", zone:"Anne Beadell / CSR", pts:5 },
+  { id:11, name:"Dugong (at sea)", desc:"A sea cow surfacing near Shark Bay or Dirk Hartog Island", cat:"Animals", zone:"Shark Bay / Coast", pts:5 },
+  { id:12, name:"Manta Ray", desc:"Spotted from the shore or a boat along the WA coast", cat:"Animals", zone:"Coastal WA", pts:5 },
+  { id:13, name:"Freshwater Crocodile", desc:"Freshie on a riverbank — Lake Argyle or Kimberley rivers", cat:"Animals", zone:"Kimberley", pts:4 },
+  { id:14, name:"Saltwater Crocodile Sign", desc:"A genuine 'Crocodiles Inhabit These Waters' warning sign", cat:"Animals", zone:"Kimberley / Top End", pts:2 },
+  { id:15, name:"Wombat", desc:"Chunky and low to the ground — more likely dusk or dawn", cat:"Animals", zone:"SA / Victoria", pts:3 },
+
+  // BIRDS
+  { id:16, name:"Emu", desc:"Walking alongside or across the road — they own it", cat:"Birds", zone:"Outback-wide", pts:2 },
+  { id:17, name:"Wedge-tailed Eagle", desc:"Huge eagle perched on a post or soaring overhead", cat:"Birds", zone:"Outback-wide", pts:2 },
+  { id:18, name:"Budgerigar Flock", desc:"A massive wild budgie cloud swooping over spinifex", cat:"Birds", zone:"Arid interior", pts:3 },
+  { id:19, name:"Brolga", desc:"Tall grey crane, possibly dancing — near water sources", cat:"Birds", zone:"Kimberley / WA", pts:4 },
+  { id:20, name:"Major Mitchell's Cockatoo", desc:"Stunning pink and white cockatoo in the arid interior", cat:"Birds", zone:"Arid interior", pts:4 },
+  { id:21, name:"Fairy Wren (male in blue)", desc:"Brilliant blue tiny bird in breeding plumage", cat:"Birds", zone:"Outback-wide", pts:3 },
+  { id:22, name:"Pelican Squadron", desc:"Five or more pelicans flying in formation", cat:"Birds", zone:"Coastal / Lakes", pts:2 },
+  { id:23, name:"Osprey", desc:"Hovering above water before diving — coastal areas", cat:"Birds", zone:"Coastal WA", pts:3 },
+  { id:24, name:"Rainbow Bee-eater", desc:"Jewel-bright bird perched on a wire or branch", cat:"Birds", zone:"Outback-wide", pts:3 },
+  { id:25, name:"Black Cockatoo", desc:"Either Baudin's, Carnaby's or Red-tailed — any counts", cat:"Birds", zone:"WA / Kimberley", pts:4 },
+
+  // PLANTS
+  { id:26, name:"Spinifex Grass Dome", desc:"A perfectly round, spiky spinifex hummock glowing in the sun", cat:"Plants", zone:"Arid interior", pts:1 },
+  { id:27, name:"Desert Oak", desc:"Tall, weeping desert oak with feathery juvenile needles at base", cat:"Plants", zone:"SA / WA interior", pts:2 },
+  { id:28, name:"Boab Tree", desc:"Enormous bulging-trunked boab — iconic to the Kimberley", cat:"Plants", zone:"Kimberley", pts:2 },
+  { id:29, name:"Sturt's Desert Pea", desc:"Brilliant red and black flower flat on the ground — iconic", cat:"Plants", zone:"SA / Outback", pts:4 },
+  { id:30, name:"Wildflower Carpet", desc:"A stretch of road with carpeting wildflowers — WA season", cat:"Plants", zone:"WA Wheatbelt / Pilbara", pts:3 },
+  { id:31, name:"Mulga Woodland", desc:"Dense low mulga (acacia) forest as far as you can see", cat:"Plants", zone:"Arid interior", pts:1 },
+  { id:32, name:"Snappy Gum", desc:"White-barked gum tree with peeling bark in the Kimberley", cat:"Plants", zone:"Kimberley", pts:2 },
+  { id:33, name:"Pandanus Palm", desc:"Distinctive screw palm near a waterhole or river", cat:"Plants", zone:"Kimberley / Top End", pts:2 },
+  { id:34, name:"Grass Tree (Xanthorrhoea)", desc:"Black-trunked grass tree with a tall flower spike", cat:"Plants", zone:"WA / SA", pts:2 },
+  { id:35, name:"Saltbush Plains", desc:"Vast flat plains of grey-green saltbush — Nullarbor / SA", cat:"Plants", zone:"Nullarbor / SA", pts:1 },
+
+  // SIGNS & ROADS
+  { id:36, name:"Cattle Grid Warning Sign", desc:"The yellow diamond with a cattle grid symbol", cat:"Signs & Roads", zone:"Outback-wide", pts:1 },
+  { id:37, name:"Next Fuel XXX km Sign", desc:"A sign warning the distance to the next fuel stop", cat:"Signs & Roads", zone:"Remote tracks", pts:2 },
+  { id:38, name:"Road Train Warning Sign", desc:"'Road trains next X km' — multiple trailer warning", cat:"Signs & Roads", zone:"Outback highways", pts:1 },
+  { id:39, name:"Actual Road Train", desc:"A road train with 3 or more trailers overtaking or passing", cat:"Signs & Roads", zone:"Outback highways", pts:2 },
+  { id:40, name:"Unsealed Road Begins Sign", desc:"The sign warning that the bitumen ends", cat:"Signs & Roads", zone:"Remote tracks", pts:1 },
+  { id:41, name:"State Border Sign", desc:"A sign marking a state or territory border crossing", cat:"Signs & Roads", zone:"Border crossings", pts:2 },
+  { id:42, name:"No Mobile Coverage Zone", desc:"Your phone showing zero bars for more than one hour", cat:"Signs & Roads", zone:"Remote interior", pts:2 },
+  { id:43, name:"Kilometre Post (Round 00)", desc:"Any distance marker ending in 00 — e.g. 1400km", cat:"Signs & Roads", zone:"Any highway", pts:1 },
+  { id:44, name:"Aboriginal Community Sign", desc:"A sign for an Aboriginal community or land boundary", cat:"Signs & Roads", zone:"Remote WA / SA", pts:1 },
+  { id:45, name:"Outback Flying Doctor Strip", desc:"An emergency airstrip alongside a remote road", cat:"Signs & Roads", zone:"Remote interior", pts:3 },
+  { id:46, name:"Diversion for Flood Sign", desc:"A flood or wet season diversion sign in place", cat:"Signs & Roads", zone:"Kimberley / North", pts:3 },
+  { id:47, name:"Roadside Memorial", desc:"A white cross or memorial beside the highway", cat:"Signs & Roads", zone:"Any highway", pts:1 },
+
+  // SKY & WEATHER
+  { id:48, name:"Milky Way Core", desc:"Full Milky Way arch visible — no moon, no light pollution", cat:"Sky & Weather", zone:"Remote interior", pts:3 },
+  { id:49, name:"Shooting Star", desc:"A clear meteor streaking across the night sky", cat:"Sky & Weather", zone:"Any clear night", pts:2 },
+  { id:50, name:"Dust Devil", desc:"A spinning red dust whirlwind crossing the plain", cat:"Sky & Weather", zone:"Arid interior", pts:2 },
+  { id:51, name:"Lightning Storm on Horizon", desc:"A distant storm lighting up the sky at night", cat:"Sky & Weather", zone:"Any", pts:3 },
+  { id:52, name:"Full Moon Rising Red", desc:"The moon rising huge and orange-red over the flat horizon", cat:"Sky & Weather", zone:"Any", pts:2 },
+  { id:53, name:"Halo Around the Sun", desc:"An ice crystal halo ring around the sun", cat:"Sky & Weather", zone:"Any", pts:4 },
+  { id:54, name:"Perfectly Reflected Sunset", desc:"A sunset perfectly mirrored in still water", cat:"Sky & Weather", zone:"Any water", pts:3 },
+  { id:55, name:"Red Dirt Road Straight to Horizon", desc:"A red dirt road stretching dead-straight to the horizon", cat:"Sky & Weather", zone:"Arid interior", pts:1 },
+
+  // LANDSCAPES
+  { id:56, name:"Salt Lake (white or pink)", desc:"A dry salt lake — white crust or pink algae tint", cat:"Landscapes", zone:"SA / WA interior", pts:2 },
+  { id:57, name:"Ancient Gorge with Water", desc:"A deep gorge with a permanent waterhole at the base", cat:"Landscapes", zone:"Pilbara / Kimberley", pts:2 },
+  { id:58, name:"Nullarbor Bunda Cliffs", desc:"The sheer limestone cliffs dropping to the Southern Ocean", cat:"Landscapes", zone:"Nullarbor", pts:3 },
+  { id:59, name:"Termite Cathedral Mound", desc:"A massive red termite mound taller than the car", cat:"Landscapes", zone:"Kimberley / Top End", pts:2 },
+  { id:60, name:"Waterfall in Full Flow", desc:"Mitchell Falls or any Kimberley waterfall actively flowing", cat:"Landscapes", zone:"Kimberley", pts:3 },
+  { id:61, name:"Tidal Flat at Extreme Low Tide", desc:"Vast exposed tidal flat — visible kilometre-wide mudflat", cat:"Landscapes", zone:"Coastal WA / Kimberley", pts:2 },
+  { id:62, name:"Stromatolites", desc:"Ancient living microbialite rocks — Hamelin Pool, Shark Bay", cat:"Landscapes", zone:"Shark Bay", pts:4 },
+  { id:63, name:"Red Sand Dune", desc:"A true red sand dune — walk to the crest", cat:"Landscapes", zone:"SA / WA desert", pts:2 },
+  { id:64, name:"Ancient Aboriginal Rock Art", desc:"A petroglyph or ochre painting — look but don't touch", cat:"Landscapes", zone:"Pilbara / Kimberley", pts:4 },
+  { id:65, name:"Lake Argyle at Sunset", desc:"The vast Ord River reservoir lit gold at dusk", cat:"Landscapes", zone:"Kimberley", pts:3 },
+
+  // PEOPLE & MOMENTS
+  { id:66, name:"Cattle Muster in Progress", desc:"A working muster — stockmen on horseback or motorbikes", cat:"People & Moments", zone:"Station country", pts:4 },
+  { id:67, name:"Bush Mechanics Roadside Repair", desc:"Someone doing an improvised repair on a remote track", cat:"People & Moments", zone:"Remote tracks", pts:3 },
+  { id:68, name:"Overlander with Roof Tent", desc:"Another couple in a roof-top tent setup parked at a campsite", cat:"People & Moments", zone:"Any campsite", pts:1 },
+  { id:69, name:"Flying Doctor or Rescue Helicopter", desc:"An RFDS plane or rescue chopper seen in the sky", cat:"People & Moments", zone:"Remote interior", pts:4 },
+  { id:70, name:"Campfire Under Stars", desc:"Your own campfire lit in a genuinely remote location", cat:"People & Moments", zone:"Any campsite", pts:1 },
+  { id:71, name:"Town Population Under 200", desc:"A town sign showing a population less than 200", cat:"People & Moments", zone:"Remote outback", pts:2 },
+  { id:72, name:"Outback Pub Visit", desc:"A drink in a true remote outback pub", cat:"People & Moments", zone:"Outback towns", pts:2 },
+  { id:73, name:"Mail or Supply Truck", desc:"The outback mail run truck making deliveries", cat:"People & Moments", zone:"Remote tracks", pts:3 },
+  { id:74, name:"Wild Donkey", desc:"Feral donkeys — common in the Pilbara and Kimberley", cat:"People & Moments", zone:"Pilbara / Kimberley", pts:2 },
+  { id:75, name:"Dirk Hartog Island Landing", desc:"Set foot on Australia's westernmost island", cat:"People & Moments", zone:"Shark Bay", pts:3 },
+  { id:76, name:"Swimming in a Remote Waterhole", desc:"A swim in a natural outback waterhole or gorge pool", cat:"People & Moments", zone:"Any gorge country", pts:2 },
+  { id:77, name:"Spot a Quandong", desc:"The wild desert peach — red fruit on a small tree", cat:"People & Moments", zone:"Arid interior", pts:3 },
+  { id:78, name:"Southern Cross Perfectly Upright", desc:"The Southern Cross oriented vertically in the night sky", cat:"People & Moments", zone:"Any clear night", pts:2 },
+  { id:79, name:"Car Bogged in Sand", desc:"Any vehicle (not just yours!) bogged in soft sand", cat:"People & Moments", zone:"CSR / Desert tracks", pts:2 },
+  { id:80, name:"Complete the Route!", desc:"Safely arrive home having driven the full epic loop", cat:"People & Moments", zone:"Melbourne", pts:10 },
+];
+
+const CATS = ["Animals","Birds","Plants","Signs & Roads","Sky & Weather","Landscapes","People & Moments"];
+const CAT_ICONS = { "Animals":"🦘","Birds":"🦅","Plants":"🌿","Signs & Roads":"🛣","Sky & Weather":"🌌","Landscapes":"🏜","People & Moments":"🔥" };
+
+let found = JSON.parse(localStorage.getItem('outback_hunt') || '{}');
+let currentFilter = 'all';
+
+function save() {
+  try { localStorage.setItem('outback_hunt', JSON.stringify(found)); } catch(e){}
+}
+
+function toggle(id) {
+  if(found[id]) {
+    delete found[id];
+  } else {
+    found[id] = true;
+  }
+  save();
+  render();
+}
+
+function resetAll() {
+  if(confirm('Reset all progress?')) {
+    found = {};
+    save();
+    render();
+  }
+}
+
+function filterTab(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function getVisible() {
+  if(currentFilter === 'all') return ITEMS;
+  if(currentFilter === 'remaining') return ITEMS.filter(i => !found[i.id]);
+  if(currentFilter === 'found') return ITEMS.filter(i => found[i.id]);
+  return ITEMS.filter(i => i.cat === currentFilter);
+}
+
+function render() {
+  const foundCount = Object.keys(found).length;
+  const totalPts = ITEMS.filter(i=>found[i.id]).reduce((a,i)=>a+i.pts,0);
+  const total = ITEMS.length;
+
+  document.getElementById('found-count').textContent = foundCount;
+  document.getElementById('points-count').textContent = totalPts;
+  document.getElementById('progress-fill').style.width = (foundCount/total*100) + '%';
+  document.getElementById('progress-pct').textContent = foundCount + ' of ' + total + ' items';
+
+  const congrats = document.getElementById('congrats-banner');
+  if(foundCount === total) congrats.classList.add('show');
+  else congrats.classList.remove('show');
+
+  const visible = getVisible();
+  const container = document.getElementById('hunt-container');
+  container.innerHTML = '';
+
+  if(visible.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:40px;color:rgba(196,149,90,0.4);font-size:0.75rem;letter-spacing:0.2em;">NONE TO SHOW</div>';
+    return;
+  }
+
+  // Group by category
+  const grouped = {};
+  CATS.forEach(c => grouped[c] = []);
+  visible.forEach(i => { if(grouped[i.cat]) grouped[i.cat].push(i); });
+
+  CATS.forEach(cat => {
+    const items = grouped[cat];
+    if(!items || items.length === 0) return;
+
+    const section = document.createElement('div');
+    section.className = 'section';
+
+    const catFound = items.filter(i=>found[i.id]).length;
+    section.innerHTML = `
+      <div class="section-header">
+        <span class="section-icon">${CAT_ICONS[cat]}</span>
+        <span class="section-title">${cat}</span>
+        <div class="section-line"></div>
+        <span class="section-count">${catFound}/${items.length}</span>
+      </div>
+    `;
+
+    const cards = document.createElement('div');
+    cards.className = 'cards';
+
+    items.forEach(item => {
+      const isFound = !!found[item.id];
+      const card = document.createElement('div');
+      card.className = 'card' + (isFound ? ' found' : '');
+      card.onclick = () => {
+        const wasFound = !!found[item.id];
+        toggle(item.id);
+        if(!wasFound) {
+          card.classList.add('just-found');
+          setTimeout(()=>card.classList.remove('just-found'), 700);
+        }
+      };
+      card.innerHTML = `
+        <div class="card-check">${isFound ? '✓' : ''}</div>
+        <div class="card-body">
+          <div class="card-name">${item.name}</div>
+          <div class="card-desc">${item.desc}</div>
+          <div class="card-zone">${item.zone}</div>
+          <div class="card-points">+${item.pts} ${item.pts===1?'pt':'pts'}</div>
+        </div>
+      `;
+      cards.appendChild(card);
+    });
+
+    section.appendChild(cards);
+    container.appendChild(section);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
